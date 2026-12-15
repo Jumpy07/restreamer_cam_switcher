@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camera switch</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f5f4, #141817);
+  --panel: light-dark(#ffffff, #1c2220);
+  --line: light-dark(#d5dcd9, #34403c);
+  --text: light-dark(#17201d, #e6ecea);
+  --muted: light-dark(#56645f, #9aaaa4);
+  --accent: light-dark(#11694f, #5fc9a4);
+  --on-accent: light-dark(#ffffff, #0d1a15);
+  --live: light-dark(#b3261e, #ff8a80);
+  --warn: light-dark(#7a4b00, #f0bd68);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 96px; }
+header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 17px; margin: 0; }
+section { margin-top: 32px; }
+.head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+button, select, input { font: inherit; color: inherit; min-height: 36px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 5px 10px; max-width: 100%; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { min-height: 0; width: 17px; height: 17px; accent-color: var(--accent); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#channels { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.channel { padding: 16px; }
+.channel .air { font-size: 20px; font-weight: 600; margin: 2px 0; overflow-wrap: anywhere; }
+.channel .state { color: var(--muted); font-size: 13px; font-weight: 600; }
+.channel .state.live { color: var(--live); }
+.channel .row { display: flex; gap: 8px; margin-top: 12px; }
+.channel .row select { flex: 1; min-width: 0; }
+.channel p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.warn { color: var(--warn); }
+.bad { color: var(--live); }
+.entry, .source { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--line); }
+.entry:first-child, .source:first-child { border-top: 0; }
+.entry.off > :not(.keep) { opacity: .5; }
+.days { display: flex; gap: 3px; }
+.days label { position: relative; }
+.days input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.days span { display: block; min-width: 34px; padding: 6px 4px; text-align: center; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.days input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.days input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grow { flex: 1 1 220px; min-width: 0; }
+.source .name { flex: 0 1 170px; min-width: 0; }
+.result { flex-basis: 100%; font-size: 13px; }
+.result:empty { display: none; }
+.empty { padding: 20px 16px; color: var(--muted); }
+.week { display: grid; grid-template-columns: 38px 1fr; gap: 3px 6px; margin-bottom: 12px; font-size: 12px; }
+.week .day { align-self: center; color: var(--muted); }
+.bar { position: relative; height: 24px; border-radius: 4px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); }
+.slot { position: absolute; top: 0; bottom: 0; padding: 2px 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 2px solid var(--bg); color: #10201a; }
+.hours { position: relative; height: 16px; color: var(--muted); }
+.hours span { position: absolute; transform: translateX(-50%); }
+.hours span:first-child { transform: none; }
+.hours span:last-child { transform: translateX(-100%); }
+#events { padding: 4px 0; max-height: 280px; overflow: auto; }
+#events div { padding: 5px 14px; display: flex; gap: 12px; }
+#events time { color: var(--muted); white-space: nowrap; }
+#events span { overflow-wrap: anywhere; }
+#save { position: fixed; inset: auto 0 0; display: flex; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+#save[hidden], [hidden] { display: none; }
+#notice:not(:empty) { margin-top: 16px; padding: 10px 14px; border: 1px solid currentColor; border-radius: 8px; color: var(--live); }
+@media (max-width: 560px) { .week .slot { font-size: 11px; padding: 3px; } #events div { flex-direction: column; gap: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Camera switch</h1>
+    <div class="muted num" id="clock">Connecting…</div>
+  </header>
+  <div id="notice" role="alert"></div>
+
+  <section aria-label="Channels"><div id="channels"></div></section>
+
+  <section>
+    <div class="head">
+      <h2>Schedule</h2>
+      <div><select id="channel" aria-label="Channel to plan"></select>
+      <button id="add-entry">Add switch time</button></div>
+    </div>
+    <div class="week" id="week"></div>
+    <div class="panel" id="entries"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <h2>Cameras</h2>
+      <div><button id="import">Save current source as camera</button>
+      <button id="add-source">Add camera</button></div>
+    </div>
+    <div class="panel" id="sources"></div>
+  </section>
+
+  <section>
+    <div class="head"><h2>History</h2></div>
+    <div class="panel" id="events"></div>
+  </section>
+</main>
+<div id="save" hidden><span>Unsaved changes</span>
+  <button id="discard">Discard</button><button id="commit" class="primary">Save changes</button></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const COLORS = ["#8fd0b5", "#f2c078", "#a9bdf0", "#eba5a0", "#cdd67e", "#d3aee6", "#8ccbe0", "#d8c3a5"];
+let status = null, draft = null, dirty = false, channel = "", failed = false;
+const results = {}, chosen = {};
+
+// Text always goes in as text nodes, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("on") || ["value", "checked", "disabled", "className", "hidden", "selected", "required"].includes(key)) node[key] = value;
+    else if (value !== null && value !== undefined) node.setAttribute(key, value);
+  }
+  node.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
+  return node;
+}
+const options = (list, current) => list.map(([value, label]) => el("option", { value, selected: value === current }, label));
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
+const sourceName = (id) => draft.sources.find((s) => s.id === id)?.name || "Unnamed camera";
+const color = (id) => COLORS[Math.max(0, draft.sources.findIndex((s) => s.id === id)) % COLORS.length];
+
+async function api(path, body) {
+  const response = await fetch("api/" + path, body && {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || response.statusText);
+  return data;
+}
+function notice(text) { $("notice").textContent = text || ""; }
+function touched(redraw = true) { dirty = true; $("save").hidden = false; if (redraw) drawPlan(); else drawWeek(); }
+
+function accept(next, reset) {
+  status = next;
+  if (!draft || reset || !dirty) {
+    if (!draft || reset || draft.rev !== next.config.rev) { draft = structuredClone(next.config); dirty = false; }
+    $("save").hidden = !dirty;
+  }
+}
+async function refresh() {
+  try {
+    const first = !draft, rev = draft?.rev, ids = status?.channels.map((c) => c.id + c.name).join();
+    accept(await api("status"));
+    if (failed) { failed = false; notice(); }
+    if (status.error) { failed = true; notice(status.error); }
+    draw();
+    if (first || rev !== draft.rev || ids !== status.channels.map((c) => c.id + c.name).join()) drawPlan();
+  } catch (error) { failed = true; notice("Can't reach the camera switch: " + error.message); }
+}
+async function act(path, body, reset) {
+  try { notice(); accept(await api(path, body), reset); draw(); drawPlan(); return true; }
+  catch (error) { notice(error.message); return false; }
+}
+
+function countdown(seconds) {
+  const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60;
+  if (h >= 48) return `in ${Math.round(h / 24)} days`;
+  return h ? `in ${h} h ${m} min` : m ? `in ${m} min ${seconds % 60} s` : `in ${seconds} s`;
+}
+
+function draw() {
+  $("clock").textContent = `${status.clock} (${status.zone})`;
+  // Don't rebuild a list while someone is using a control in it.
+  if (!$("channels").contains(document.activeElement) || document.activeElement.tagName === "BUTTON") {
+    const focused = document.activeElement?.dataset?.focus;
+    $("channels").replaceChildren(...status.channels.map((c) => {
+      const usable = status.config.sources.filter((s) => s.channel !== c.id);
+      const pick = el("select", { "aria-label": `Camera for ${c.name}`, onchange: (e) => { chosen[c.id] = e.target.value; } },
+        ...options(usable.map((s) => [s.id, s.name]), chosen[c.id] || c.on_air));
+      const state = c.busy || (c.stopped ? "Channel stopped" : c.running ? "On air" : "Connecting");
+      return el("div", { className: "panel channel" },
+        el("div", { className: "muted" }, c.name),
+        el("div", { className: "air" }, status.config.sources.find((s) => s.id === c.on_air)?.name || c.address),
+        el("div", { className: "state" + (!c.busy && c.running && !c.stopped ? " live" : "") }, state),
+        el("p", { className: "num" }, c.next ? `Next: ${c.next.source} ${countdown(c.next.in_seconds)} (${c.next.label})` : "No switch planned"),
+        c.problem && el("p", { className: "bad" }, c.problem),
+        c.copies_video && el("p", { className: "warn" }, "This channel doesn't re-encode video. Switch only between cameras with the same codec and resolution."),
+        usable.length ? el("div", { className: "row" }, pick,
+          el("button", { disabled: !!c.busy, "data-focus": c.id, onclick: () => act("switch", { channel: c.id, source: pick.value }) }, "Switch now")) : null);
+    }));
+    if (focused) document.querySelector(`[data-focus="${focused}"]`)?.focus();
+    if (!status.channels.length && !status.error) $("channels").append(el("div", { className: "panel empty" }, "Restreamer has no channels yet. Create one there first, then reload this page."));
+  }
+  const names = Object.fromEntries(status.channels.map((c) => [c.id, c.name]));
+  $("events").replaceChildren(...(status.events.length ? status.events.map((e) => el("div", {},
+    el("time", { className: "num" }, e.time),
+    el("span", { className: e.level === "error" ? "bad" : e.level === "warning" ? "warn" : "" }, `${names[e.channel] || "Channel"}: ${e.message}`)))
+    : [el("div", { className: "muted" }, "Switches and camera problems will be listed here.")]));
+}
+
+function drawWeek() {
+  const starts = [];
+  for (const entry of draft.entries) {
+    if (entry.channel !== channel || !entry.enabled || entry.kind !== "weekly" || !entry.time) continue;
+    const [h, m, s = 0] = entry.time.split(":").map(Number);
+    for (const day of entry.days) starts.push({ at: day * 86400 + h * 3600 + m * 60 + s, source: entry.source });
+  }
+  starts.sort((a, b) => a.at - b.at);
+  $("week").hidden = !starts.length;
+  if (!starts.length) return;
+  const slots = starts.map((start, i) => ({ ...start, end: starts[i + 1]?.at ?? 7 * 86400 }));
+  // The week repeats, so it begins with whatever was on air at the end of the last one.
+  if (starts[0].at > 0) slots.unshift({ at: 0, end: starts[0].at, source: starts.at(-1).source });
+  const cells = [];
+  DAYS.forEach((label, day) => {
+    const from = day * 86400, bar = el("div", { className: "bar" });
+    for (const slot of slots) {
+      const a = Math.max(slot.at, from), b = Math.min(slot.end, from + 86400);
+      if (b <= a) continue;
+      const name = sourceName(slot.source);
+      const piece = el("div", { className: "slot", title: name }, name);
+      piece.style.left = `${(a - from) / 864}%`; piece.style.width = `${(b - a) / 864}%`; piece.style.background = color(slot.source);
+      bar.append(piece);
+    }
+    cells.push(el("div", { className: "day" }, label), bar);
+  });
+  const hours = el("div", { className: "hours num", "aria-hidden": "true" });
+  for (const h of [0, 6, 12, 18, 24]) { const mark = el("span", {}, String(h).padStart(2, "0")); mark.style.left = `${h / .24}%`; hours.append(mark); }
+  $("week").replaceChildren(...cells, el("div"), hours);
+}
+
+function entryRow(entry) {
+  const usable = draft.sources.filter((s) => s.channel !== entry.channel);
+  const set = (key, redraw) => (e) => { entry[key] = e.target.type === "checkbox" ? e.target.checked : e.target.value; touched(redraw); };
+  return el("div", { className: "entry" + (entry.enabled ? "" : " off") },
+    el("input", { type: "checkbox", className: "keep", checked: entry.enabled, "aria-label": "Active", title: "Active", onchange: set("enabled", true) }),
+    el("input", { type: "time", step: "1", className: "num", value: entry.time, "aria-label": "Time", required: true, onchange: set("time", false) }),
+    el("select", { "aria-label": "Repeat", onchange: set("kind", true) }, ...options([["weekly", "Every week"], ["once", "Once"]], entry.kind)),
+    entry.kind === "once"
+      ? el("input", { type: "date", value: entry.date || "", "aria-label": "Date", required: true, onchange: set("date", false) })
+      : el("div", { className: "days", role: "group", "aria-label": "Days" }, ...DAYS.map((label, day) => el("label", {},
+          el("input", { type: "checkbox", checked: entry.days.includes(day), "aria-label": label, onchange: (e) => {
+            entry.days = e.target.checked ? [...entry.days, day] : entry.days.filter((d) => d !== day); touched(false);
+          } }), el("span", {}, label)))),
+    el("select", { className: "grow", "aria-label": "Camera", onchange: set("source", false) }, ...options(usable.map((s) => [s.id, s.name || "Unnamed camera"]), entry.source)),
+    el("button", { className: "keep", onclick: () => { draft.entries = draft.entries.filter((e) => e !== entry); touched(); } }, "Remove"));
+}
+
+function sourceRow(source) {
+  const set = (key, redraw) => (e) => { source[key] = e.target.value; touched(redraw); };
+  const saved = status.config.sources.some((s) => s.id === source.id);
+  const used = draft.entries.filter((e) => e.source === source.id).length;
+  const result = results[source.id];
+  const others = status.channels.map((c) => [c.id, c.name]);
+  return el("div", { className: "source" },
+    el("input", { className: "name", value: source.name, placeholder: "Name", "aria-label": "Camera name", onchange: set("name", true) }),
+    el("select", { "aria-label": "Type", onchange: (e) => { source.type = e.target.value; if (source.type === "channel") source.channel ||= others[0]?.[0]; touched(); } },
+      ...options([["url", "Address"], ["channel", "Restreamer channel"]], source.type)),
+    source.type === "channel"
+      ? el("select", { className: "grow", "aria-label": "Channel", onchange: set("channel", false) }, ...options(others, source.channel))
+      : el("input", { className: "grow", value: source.address || "", placeholder: "rtsp://user:password@192.168.1.20/stream", spellcheck: "false", "aria-label": "Address", onchange: set("address", true) }),
+    source.type === "url" && /^rtsps?:/i.test(source.address || "")
+      ? el("select", { "aria-label": "Transport", onchange: set("transport", false) }, ...options([["tcp", "TCP"], ["udp", "UDP"]], source.transport || "tcp")) : null,
+    el("button", { disabled: !saved || dirty || result === "busy", title: saved && !dirty ? null : "Save first", onclick: () => test(source.id) }, result === "busy" ? "Testing…" : "Test"),
+    el("button", { disabled: used > 0, title: used ? "Used in the schedule" : null, onclick: () => { draft.sources = draft.sources.filter((s) => s !== source); touched(); } }, "Remove"),
+    el("div", { className: "result " + (result?.bad ? "bad" : "muted"), role: "status" }, result?.text || ""));
+}
+async function test(id) {
+  results[id] = "busy"; drawPlan();
+  try { results[id] = { text: "Working: " + (await api("test", { source: id })).streams.join(", ") }; }
+  catch (error) { results[id] = { bad: true, text: error.message }; }
+  drawPlan();
+}
+
+function drawPlan() {
+  if (!status.channels.some((c) => c.id === channel)) channel = status.channels[0]?.id || channel;
+  $("channel").replaceChildren(...options(status.channels.map((c) => [c.id, c.name]), channel));
+  const entries = draft.entries.filter((e) => e.channel === channel);
+  const ready = channel && draft.sources.some((s) => s.channel !== channel);
+  $("add-entry").disabled = !ready;
+  $("import").disabled = !channel || dirty;
+  $("entries").replaceChildren(...(entries.length ? entries.map(entryRow)
+    : [el("div", { className: "empty" }, ready ? "No switch times for this channel yet." : "Add a camera below, then choose when it goes on air.")]));
+  $("sources").replaceChildren(...(draft.sources.length ? draft.sources.map(sourceRow)
+    : [el("div", { className: "empty" }, "No cameras yet. Start with the channel's current source so you can switch back to it.")]));
+  drawWeek();
+}
+
+$("channel").onchange = (e) => { channel = e.target.value; drawPlan(); };
+$("add-entry").onclick = () => {
+  draft.entries.push({ id: uid(), channel, source: draft.sources.find((s) => s.channel !== channel).id, enabled: true, kind: "weekly", days: [0, 1, 2, 3, 4, 5, 6], time: "12:00:00", date: status.today });
+  touched(); $("entries").lastElementChild.querySelector("input[type=time]").focus();
+};
+$("add-source").onclick = () => {
+  draft.sources.push({ id: uid(), name: "", type: "url", address: "", transport: "tcp" });
+  touched(); $("sources").lastElementChild.querySelector("input").focus();
+};
+$("import").onclick = () => {
+  const name = status.channels.find((c) => c.id === channel).name;
+  act("import", { channel, name: `${name} camera` }, true);
+};
+$("commit").onclick = async () => { if (await act("config", draft, true)) for (const id in results) delete results[id]; drawPlan(); };
+$("discard").onclick = () => { accept(status, true); notice(); drawPlan(); };
+window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

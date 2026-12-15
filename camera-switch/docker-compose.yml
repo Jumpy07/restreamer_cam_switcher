@@ -1,0 +1,40 @@
+# Restreamer together with the camera switch. Copy env.example to .env first.
+# Restreamer already running elsewhere? See "Use an existing Restreamer" in README.md.
+
+services:
+  restreamer:
+    image: datarhei/restreamer:latest
+    restart: unless-stopped
+    environment:
+      CORE_API_AUTH_ENABLE: "true"
+      CORE_API_AUTH_USERNAME: ${RESTREAMER_USERNAME:?set it in .env}
+      CORE_API_AUTH_PASSWORD: ${RESTREAMER_PASSWORD:?set it in .env}
+    ports:
+      - "8080:8080"
+      - "8181:8181"
+      - "1935:1935"
+      - "1936:1936"
+      - "6000:6000/udp"
+    volumes:
+      - restreamer-config:/core/config
+      - restreamer-data:/core/data
+
+  camera-switch:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - restreamer
+    environment:
+      RESTREAMER_URL: http://restreamer:8080
+      RESTREAMER_USERNAME: ${RESTREAMER_USERNAME:?set it in .env}
+      RESTREAMER_PASSWORD: ${RESTREAMER_PASSWORD:?set it in .env}
+      TZ: ${TZ:?set it in .env}
+    ports:
+      - "8282:8282"
+    volumes:
+      - camera-switch:/data
+
+volumes:
+  restreamer-config:
+  restreamer-data:
+  camera-switch:
