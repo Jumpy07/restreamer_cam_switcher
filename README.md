@@ -1,48 +1,10 @@
 <h1 align="center">Restreamer with camera switcher</h1>
-<h3 align="center">A really nice and free alternative for handling live streams, with scheduled camera switching.</h3>
-<p align="center">
-<a href="https://github.com/datarhei/restreamer/blob/2.x/LICENSE" target="_blank"><img src="https://img.shields.io/github/license/datarhei/restreamer" alt="License" /></a>
-<a href="https://github.com/datarhei/restreamer/releases" target="_blank"><img src="https://img.shields.io/github/v/release/datarhei/restreamer?include_prereleases" alt="License" /></a>
-<a href="https://hub.docker.com/r/datarhei/restreamer" target="_blank"><img src="https://img.shields.io/docker/pulls/datarhei/restreamer" alt="Docker pulls" /></a>
-<a href="https://docs.datarhei.com/restreamer/getting-started/quick-start" target="_blank"><img src="https://img.shields.io/badge/documentation-get%20started-green" alt="Documentation" /></a>
-</p>
-<p align="center"><a href="https://demo.datarhei.com/ui" target="_blank">Try live demo</a><br />
-<a href="https://demo.datarhei.com/ui" target="_blank"><img src="https://img.shields.io/badge/username-admin-blue" alt="demo username" /></a>
-<a href="https://demo.datarhei.com/ui" target="_blank"><img src="https://img.shields.io/badge/password-demo-blue" alt="demo password" /></a>
+<p align="center">Self-hosted live streaming, with cameras that change on a schedule.</p>
+<p align="center"><img src="readme-promo.gif" alt="Restreamer promo video" /></p>
 
-<p align="center">
-  <a href="https://datarhei.com">
-    <img src="https://github.com/datarhei/restreamer/blob/2.x/readme-promo.gif" alt="Restreamer Promo Video" />
-  </a>
-</p>
+Restreamer streams your cameras live to your own website and to platforms such as YouTube, Twitch, Facebook and Vimeo. This fork of [datarhei/restreamer](https://github.com/datarhei/restreamer) adds a [camera switcher](#camera-switcher) that changes a channel's camera at set times or by hand.
 
-<p align="center">Self-hosting solution to stream live to your website and publish to many like YouTube-Live, Twitter, Twitch, Vimeo, and other platforms or services. Our Docker-Image is easy to install and runs on Linux environments (MacOS/Windows by Docker Desktop). Moreover, combine the Restreamer with single-board computers like Raspberry Pi or GPU powered systems for Video-Encoding.</p>
-<br />
-<hr />
-
-> This is a fork of [datarhei/restreamer](https://github.com/datarhei/restreamer) that adds a [camera switcher](#camera-switcher). [Install it](#install-the-camera-switcher)
-
-## Features
-
-- [Camera switcher](#camera-switcher): change a channel's camera on a schedule or by hand (added in this fork)
-- Simplified User-Interface
-- Easy wizard configuration
-- Multiple audio/video inputs, outputs, protocols, and codecs
-- ReStreaming to platforms such as YouTube-Live, to software such as Wowza Media Server, and others based on protocols such as RTMP, SRT, ...
-- Option to mux a separate audio channel to the video
-- Build-in VideoJS-Player for your Website
-- Configurable publication website for streaming without player embedding
-- Content license with Creative Commons
-- HTTP/S- (HLS), RTMP/S- & SRT-Streaming Server
-- Automatic Let's Encrypt HTTPS certification
-- Viewer/Bandwidth Monitoring and limiting
-- Raspberry Pi (MMAL/OMX), Nvidia Cuda, Intel VAAPI support
-- Support for Hardware- and Virtual-Devices
-- FFmpeg Video-Processing (as native as possible)
-- REST-API (JSON) and 100% Swagger documented
-- Resource Monitoring (optionally by Prom-Metrics)
-- Server- and Process-Logging
-- GDPR compliant without third-party providers and does not save audience data
+**Contents:** [Camera switcher](#camera-switcher) · [Install](#install-the-camera-switcher) · [Restreamer features](#restreamer-features) · [Restreamer on its own](#restreamer-on-its-own) · [Documentation](#documentation) · [Development](#development) · [License](#license)
 
 ## Camera switcher
 
@@ -101,120 +63,82 @@ The page uses plain HTTP, so keep port 8282 inside your own network or put an HT
 
 See the [camera switcher guide](camera-switch/README.md) for running it without Docker, all settings, and what happens when a camera fails.
 
-## Quick setup
+## Restreamer features
 
-These commands install the official Restreamer image on its own. To add the camera switcher, see [Install the camera switcher](#install-the-camera-switcher).
+- Simple interface with a setup wizard
+- Multiple audio and video inputs, outputs, protocols and codecs, with an optional separate audio channel
+- Restreaming to platforms such as YouTube Live and software such as Wowza, over RTMP, SRT and other protocols
+- Built-in HLS, RTMP and SRT streaming server, with automatic Let's Encrypt HTTPS certificates
+- Built-in Video.js player for your website, or a ready-made publication page
+- Creative Commons content licenses
+- Hardware support for Raspberry Pi (MMAL/OMX), Nvidia CUDA and Intel VAAPI, plus hardware and virtual devices
+- Native FFmpeg video processing
+- Viewer and bandwidth monitoring and limits, resource monitoring (optional Prometheus metrics), and server and process logs
+- JSON REST API with Swagger documentation
+- GDPR compliant: no third-party providers and no stored audience data
 
-### AMD64/ARMv7/ARM64:
+## Restreamer on its own
+
+This installs the official Restreamer image without the camera switcher. You can [add the switcher](#install-the-camera-switcher) later (option 2).
+
 ```sh
 docker run -d --restart=always --name restreamer \
-   -v /opt/restreamer/config:/core/config -v /opt/restreamer/data:/core/data \
-   -p 8080:8080 -p 8181:8181 \
-   -p 1935:1935 -p 1936:1936 \
-   -p 6000:6000/udp \
-   datarhei/restreamer:latest
+  -v /opt/restreamer/config:/core/config -v /opt/restreamer/data:/core/data \
+  -p 8080:8080 -p 8181:8181 \
+  -p 1935:1935 -p 1936:1936 \
+  -p 6000:6000/udp \
+  datarhei/restreamer:latest
 ```
 
-*`--privileged` just for local devices like usb cameras.*    
-*Try `--security-opt seccomp=unconfined` if no network source can be reached.*
+For hardware encoding, use another image and add its options before the image name:
 
-### ARMv7/ARM64 Raspberry Pi:
-```sh
-docker run -d --restart=always --name restreamer \
-   -v /opt/restreamer/config:/core/config -v /opt/restreamer/data:/core/data \
-   --privileged \
-   -p 8080:8080 -p 8181:8181 \
-   -p 1935:1935 -p 1936:1936 \
-   -p 6000:6000/udp \
-   datarhei/restreamer:rpi-latest
-```
+| Hardware | Image | Extra options |
+| --- | --- | --- |
+| Raspberry Pi (ARMv7/ARM64) | `datarhei/restreamer:rpi-latest` | `--privileged` |
+| Nvidia CUDA (AMD64) | `datarhei/restreamer:cuda-latest` | `--runtime=nvidia --privileged` |
+| Intel VAAPI (AMD64) | `datarhei/restreamer:vaapi-latest` | `-v /dev/dri:/dev/dri --privileged` |
 
-*`--privileged` just for local devices like usb cameras.*    
-*Try `--security-opt seccomp=unconfined` if no network source can be reached.*
-
-### AMD64 Nvidia Cuda:
-```sh
-docker run -d --restart=always --name restreamer \
-   -v /opt/restreamer/config:/core/config -v /opt/restreamer/data:/core/data \
-   --runtime=nvidia --privileged \
-   -p 8080:8080 -p 8181:8181 \
-   -p 1935:1935 -p 1936:1936 \
-   -p 6000:6000/udp \
-   datarhei/restreamer:cuda-latest
-```
-
-*`--privileged` just for local devices like usb cameras.*    
-*Try `--security-opt seccomp=unconfined` if no network source can be reached.*
-
-### AMD64 Intel VAAPI:
-```sh
-docker run -d --restart=always --name restreamer \
-   -v /opt/restreamer/config:/core/config -v /opt/restreamer/data:/core/data \
-   -v /dev/dri:/dev/dri --privileged \
-   -p 8080:8080 -p 8181:8181 \
-   -p 1935:1935 -p 1936:1936 \
-   -p 6000:6000/udp \
-   datarhei/restreamer:vaapi-latest
-```
-
-*`--privileged` just for local devices like usb cameras.*    
-*Try `--security-opt seccomp=unconfined` if no network source can be reached.*
-
-*For external access (http/s, rtmp/s, srt), port forwarding from your Internet-Router to the Restreamer's internal IP address may need to be set up.*
+- `--privileged` is also needed for local devices such as USB cameras.
+- If no network source can be reached, try `--security-opt seccomp=unconfined`.
+- For access from the internet, you may need to forward the ports from your router to Restreamer.
 
 ## Documentation
 
-Documentation is available on [docs.datarhei.com/restreamer](https://docs.datarhei.com/restreamer). We give many pieces of information, from setting up a camera, embedding your player upon your website, and streaming to services like, e.g., YouTube-Live, and many more.
-
-- [Quick start](https://docs.datarhei.com/restreamer/getting-started/quick-start)
-- [Installation](https://docs.datarhei.com/restreamer/installing/minimum-requirements)
-- [Manual](https://docs.datarhei.com/restreamer/knowledge-base/manual)
-- [Guides](https://docs.datarhei.com/restreamer/knowledge-base/user-guides)
+- [Camera switcher guide](camera-switch/README.md)
+- Restreamer: [quick start](https://docs.datarhei.com/restreamer/getting-started/quick-start), [installation](https://docs.datarhei.com/restreamer/installing/minimum-requirements), [manual](https://docs.datarhei.com/restreamer/knowledge-base/manual) and [guides](https://docs.datarhei.com/restreamer/knowledge-base/user-guides)
+- [Official Restreamer demo](https://demo.datarhei.com/ui), without the camera switcher (username `admin`, password `demo`)
 
 ## Development
 
-### Create a custom image (bundle):
+<details>
+<summary>Build a custom Restreamer image</summary>
 
-#### [Restreamer FFmpeg](https://github.com/datarhei/ffmpeg):
-```
-$ git clone github.com/datarhei/ffmpeg
-$ cd ffmpeg
-$ docker build -f Dockerfile.alpine -t myffmpeg .
-```
+Build the parts you want to change: [FFmpeg](https://github.com/datarhei/ffmpeg), the [backend](https://github.com/datarhei/core) (Go) and the [interface](https://github.com/datarhei/restreamer-ui) (React).
 
-#### [Restreamer backend](https://github.com/datarhei/core) (Golang):
+```sh
+git clone https://github.com/datarhei/ffmpeg
+(cd ffmpeg && docker build -f Dockerfile.alpine -t myffmpeg .)
 
-```
-$ git clone github.com/datarhei/core
-$ cd core
-$ docker build -t mycore .
-```
+git clone https://github.com/datarhei/core
+(cd core && docker build -t mycore .)
 
-#### [Restreamer interface](https://github.com/datarhei/restreamer-ui) (React):
-```
-$ git clone github.com/datarhei/restreamer-ui
-$ cd restreamer-ui
-$ docker build -t myrsui .
+git clone https://github.com/datarhei/restreamer-ui
+(cd restreamer-ui && docker build -t myrsui .)
 ```
 
-#### Restreamer bundle:
+Then bundle them:
+
+```sh
+git clone https://github.com/datarhei/restreamer
+cd restreamer
+docker build --build-arg FFMPEG_IMAGE=myffmpeg --build-arg CORE_IMAGE=mycore --build-arg RESTREAMER_UI_IMAGE=myrsui -t myrestreamer .
+docker run -it --rm -p 8080:8080 myrestreamer
 ```
-$ git clone github.com/datarhei/restreamer
-$ cd restreamer
-$ docker build --build-arg FFMPEG_IMAGE=myffmpeg --build-arg CORE_IMAGE=mycore --build-arg RESTREAMER_UI_IMAGE=myrsui -t myrestreamer .
-$ docker run -it --rm -p 8080:8080 myrestreamer
-```
 
-### To add/fix translations in the [Restreamer interface](https://github.com/datarhei/restreamer-ui):
+</details>
 
-The Restreamer interface is currently translated in different languages, such as German, French, Italian, Spanish, and more. If you find errors in the translations or have better suggestions for some sentences, you can become a translation contributor on [poeditor.com](https://poeditor.com/join/project/ogATl3F48K).
-There you can also start a translation into a language that is not yet available in the Restreamer interface.
-
-Contribute to the translations on: [https://poeditor.com/join/project/ogATl3F48K](https://poeditor.com/join/project/ogATl3F48K)
-
-## Community support
-
-For general help using Restreamer, please refer to the official [documentation](https://docs.datarhei.com/restreamer). For additional support, you can use Github to ask a question (Bug reports, Contributions, Features).
+Translations of the Restreamer interface are managed on [POEditor](https://poeditor.com/join/project/ogATl3F48K).
 
 ## License
-See the [LICENSE](./LICENSE) file for licensing information.
+
+See the [LICENSE](LICENSE) file. Restreamer is made by [datarhei](https://github.com/datarhei/restreamer).
