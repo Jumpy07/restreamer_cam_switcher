@@ -1,5 +1,5 @@
-<h1 align="center">Restreamer</h1>
-<h3 align="center">A really nice and free alternative for handling live streams.</h3>
+<h1 align="center">Restreamer with camera switcher</h1>
+<h3 align="center">A really nice and free alternative for handling live streams, with scheduled camera switching.</h3>
 <p align="center">
 <a href="https://github.com/datarhei/restreamer/blob/2.x/LICENSE" target="_blank"><img src="https://img.shields.io/github/license/datarhei/restreamer" alt="License" /></a>
 <a href="https://github.com/datarhei/restreamer/releases" target="_blank"><img src="https://img.shields.io/github/v/release/datarhei/restreamer?include_prereleases" alt="License" /></a>
@@ -20,8 +20,11 @@
 <br />
 <hr />
 
+> This is a fork of [datarhei/restreamer](https://github.com/datarhei/restreamer) that adds a [camera switcher](#camera-switcher). [Install it](#install-the-camera-switcher)
+
 ## Features
 
+- [Camera switcher](#camera-switcher): change a channel's camera on a schedule or by hand (added in this fork)
 - Simplified User-Interface
 - Easy wizard configuration
 - Multiple audio/video inputs, outputs, protocols, and codecs
@@ -41,7 +44,66 @@
 - Server- and Process-Logging
 - GDPR compliant without third-party providers and does not save audience data
 
+## Camera switcher
+
+The camera switcher changes the source of a Restreamer channel at set times: every week on chosen days, or once on a date. You can also switch by hand from its web page. It runs next to Restreamer and uses its API, so Restreamer itself is not modified.
+
+- Weekly and one-off switch times, plus **Switch now** for manual changes
+- Cameras can be `rtsp://`, `rtmp://`, `srt://` or `http://` addresses, or another Restreamer channel
+- Checks the next camera ahead of time and keeps the current one on air if it is unavailable
+
+Each switch is a timed cut, not a seamless mix: there is a short gap while the new camera connects.
+
+### Install the camera switcher
+
+You need [Docker](https://docs.docker.com/get-docker/) and a copy of this repository:
+
+```sh
+git clone https://github.com/Jumpy07/restreamer_cam_switcher.git
+cd restreamer_cam_switcher/camera-switch
+```
+
+#### Option 1: together with a new Restreamer
+
+1. Create the settings file:
+
+   ```sh
+   cp env.example .env
+   ```
+
+2. Open `.env` and set `RESTREAMER_USERNAME`, `RESTREAMER_PASSWORD` and `TZ` (your time zone, for example `Europe/London`).
+3. Start both:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+#### Option 2: with a Restreamer you already run
+
+Replace the address, sign-in and time zone with your own:
+
+```sh
+docker build -t camera-switch .
+docker run -d --name camera-switch --restart unless-stopped -p 8282:8282 \
+  -e RESTREAMER_URL=http://192.168.1.10:8080 \
+  -e RESTREAMER_USERNAME=admin -e RESTREAMER_PASSWORD=your-password \
+  -e TZ=Europe/London -v camera-switch:/data camera-switch
+```
+
+#### First use
+
+1. Set up a channel in Restreamer with its first camera.
+2. Open the camera switcher at `http://<your-server>:8282` and sign in with your Restreamer username and password.
+3. Select **Save current source as camera**, add your other cameras, save, and select **Test** for each one.
+4. Add switch times and save.
+
+The page uses plain HTTP, so keep port 8282 inside your own network or put an HTTPS proxy in front of it.
+
+See the [camera switcher guide](camera-switch/README.md) for running it without Docker, all settings, and what happens when a camera fails.
+
 ## Quick setup
+
+These commands install the official Restreamer image on its own. To add the camera switcher, see [Install the camera switcher](#install-the-camera-switcher).
 
 ### AMD64/ARMv7/ARM64:
 ```sh
